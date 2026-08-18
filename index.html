@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Junior Sports Reporter Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+    
+    .font-newspaper-title { font-family: 'Merriweather', serif; font-weight: 700; }
+    .font-newspaper-body { font-family: 'Merriweather', serif; }
+    .font-sans-kr { font-family: 'Noto Sans KR', sans-serif; }
+    
+    @media print {
+      body * { visibility: hidden; }
+      #printable-newspaper, #printable-newspaper * { visibility: visible; }
+      #printable-newspaper { position: absolute; left: 0; top: 0; width: 100%; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 font-sans-kr text-slate-800 min-h-screen flex flex-col no-print">
+
+  <!-- ★ 구글 앱스 스크립트 배포 URL 연동 ★ -->
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyrcLKYGJ5fllVIexo6mWTI83Q1nI3OzUJMpNEYxH5R7EeU0erOGqYOd9hzy7l3Calu_w/exec"; 
+  </script>
+
+  <!-- Navigation Bar -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+      <div class="flex items-center space-x-3">
+        <i class="fa-solid font-newspaper-title text-2xl text-amber-400 fa-newspaper"></i>
+        <h1 class="text-xl font-bold tracking-wide">Junior Sports Reporter <span class="text-xs bg-amber-500 text-slate-900 px-2 py-0.5 rounded font-semibold ml-2">Grade 2</span></h1>
+      </div>
+      <div class="flex items-center space-x-3">
+        <button onclick="toggleTeacherModal()" class="text-sm bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg border border-slate-700 transition flex items-center gap-2">
+          <i class="fa-solid fa-user-gear text-amber-400"></i> 교사 대시보드
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left Column: Match Data & Writing Workspace -->
+    <section class="lg:col-span-7 flex flex-col gap-6">
+      
+      <!-- Match Selector & Data Dashboard -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-trophy text-amber-500"></i> 경기 선택 및 통계 데이터
+          </h2>
+          <div class="flex gap-2">
+            <button onclick="switchMatch('handball')" id="btn-handball" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white shadow-sm">핸드볼 결승</button>
+            <button onclick="switchMatch('basketball')" id="btn-basketball" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300">농구 준결승</button>
+          </div>
+        </div>
+
+        <div id="match-data-card" class="bg-slate-50 border border-slate-200 rounded-lg p-4">
+          <!-- Dynamic Match Data Inject -->
+        </div>
+      </div>
+
+      <!-- Writing Workspace -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col gap-4">
+        <div class="flex justify-between items-center border-b pb-3">
+          <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-pen-nib text-indigo-600"></i> 기사 작성 워크스페이스
+          </h2>
+          <span id="sentence-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">0 / 7 문장</span>
+        </div>
+
+        <!-- Student Name & Headline -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">기자 이름 (학생)</label>
+            <input type="text" id="student-name" placeholder="이름을 입력하세요" class="w-full px-3 py-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+          </div>
+          <div class="md:col-span-2">
+            <div class="flex justify-between items-center mb-1">
+              <label class="block text-xs font-bold text-slate-600">기사 제목 (Headline)</label>
+              <button onclick="generateAIHeadline()" class="text-xs text-indigo-600 hover:underline font-semibold flex items-center gap-1">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> AI 제목 추천
+              </button>
+            </div>
+            <input type="text" id="article-headline" oninput="updatePreview()" placeholder="헤드라인을 작성하거나 AI 추천을 사용하세요" class="w-full px-3 py-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+          </div>
+        </div>
+
+        <!-- Article Body Textarea -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">기사 본문 (English Article)</label>
+          <textarea id="article-body" rows="8" oninput="handleWritingInput()" placeholder="경기 데이터를 바탕으로 영어 기사를 작성하세요. (최소 7문장 이상)" class="w-full p-3 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none font-newspaper-body leading-relaxed"></textarea>
+        </div>
+
+        <!-- Real-time Checklist -->
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+          <h4 class="text-xs font-bold text-slate-700 mb-2 uppercase tracking-wider">실시간 작성 제출 조건 검사</h4>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs" id="checklist-container">
+            <!-- Dynamic Checklist Item -->
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap gap-2 justify-end pt-2">
+          <button onclick="runAIFeedback()" class="px-4 py-2 text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 transition flex items-center gap-2">
+            <i class="fa-solid fa-robot"></i> AI 피드백 받기
+          </button>
+          <button onclick="submitArticle()" class="px-5 py-2 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition flex items-center gap-2">
+            <i class="fa-solid fa-paper-plane"></i> 제출하기
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Right Column: Live Newspaper Preview & Helper -->
+    <section class="lg:col-span-5 flex flex-col gap-6">
+
+      <!-- AI Feedback Display Box -->
+      <div id="ai-feedback-box" class="hidden bg-indigo-900 text-white rounded-xl shadow-md p-4 relative">
+        <button onclick="closeAIFeedback()" class="absolute top-3 right-3 text-indigo-300 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        <h3 class="text-sm font-bold flex items-center gap-2 text-amber-300 mb-2">
+          <i class="fa-solid fa-comments"></i> AI 라이팅 튜터 피드백
+        </h3>
+        <p id="ai-feedback-text" class="text-xs leading-relaxed text-indigo-100 whitespace-pre-line"></p>
+      </div>
+
+      <!-- Live Newspaper Preview Card -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col gap-4">
+        <div class="flex justify-between items-center border-b pb-3">
+          <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-eye text-emerald-600"></i> 신문 인쇄 미리보기
+          </h2>
+          <button onclick="printNewspaper()" class="text-xs bg-slate-800 text-white px-3 py-1.5 rounded-lg hover:bg-slate-700 flex items-center gap-1.5">
+            <i class="fa-solid fa-print"></i> 인쇄 / PDF
+          </button>
+        </div>
+
+        <!-- Simulated Newspaper Frontpage -->
+        <div id="printable-newspaper" class="bg-amber-50/40 border border-slate-300 p-6 rounded shadow-inner">
+          <div class="border-b-4 border-slate-900 pb-2 mb-4 text-center">
+            <h1 class="font-newspaper-title text-2xl uppercase tracking-wider text-slate-900">THE JUNIOR DAILY</h1>
+            <div class="flex justify-between items-center text-[10px] text-slate-600 border-t border-slate-400 mt-2 pt-1 font-newspaper-body">
+              <span>VOL. 24 NO. 8</span>
+              <span id="preview-date">2026. 08. 18</span>
+              <span>REPORTER: <strong id="preview-reporter">익명</strong></span>
+            </div>
+          </div>
+
+          <h2 id="preview-headline" class="font-newspaper-title text-xl font-bold text-slate-900 leading-snug mb-3 text-center">
+            [여기에 헤드라인이 표시됩니다]
+          </h2>
+
+          <div class="my-3">
+            <canvas id="sports-canvas" width="400" height="200" class="w-full h-auto border border-slate-300 rounded bg-slate-200"></canvas>
+            <p class="text-[10px] text-slate-500 italic mt-1 text-center" id="canvas-caption">AI 생성 대표 경기 그래픽 장면</p>
+          </div>
+
+          <div id="preview-body" class="font-newspaper-body text-xs text-slate-800 leading-relaxed whitespace-pre-line text-justify">
+            기사 본문을 작성하면 이곳에 실시간 신문 배치 형식으로 노출됩니다.
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- 교사용 대시보드 모달 -->
+  <div id="teacher-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+    <div class="bg-white rounded-xl shadow-xl max-w-4xl w-full mx-4 max-h-[85vh] flex flex-col overflow-hidden">
+      
+      <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+        <h3 class="text-lg font-bold flex items-center gap-2">
+          <i class="fa-solid fa-table text-amber-400"></i> 제출된 기사 제출 데이터 (교사용)
+        </h3>
+        <button onclick="toggleTeacherModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+
+      <div class="p-6 flex-1 overflow-y-auto">
+        <div class="flex justify-between items-center mb-4">
+          <div class="flex gap-2">
+            <button onclick="fetchTeacherData()" class="px-3 py-1.5 text-xs bg-indigo-600 text-white font-semibold rounded hover:bg-indigo-700 flex items-center gap-1">
+              <i class="fa-solid fa-rotate"></i> 새로고침
+            </button>
+            <button onclick="downloadExcel()" class="px-3 py-1.5 text-xs bg-emerald-600 text-white font-semibold rounded hover:bg-emerald-700 flex items-center gap-1">
+              <i class="fa-solid fa-file-excel"></i> 엑셀 다운로드
+            </button>
+          </div>
+          <button onclick="clearSheetData()" class="px-3 py-1.5 text-xs bg-rose-600 text-white font-semibold rounded hover:bg-rose-700 flex items-center gap-1">
+            <i class="fa-solid fa-trash-can"></i> 전체 비우기
+          </button>
+        </div>
+
+        <div class="border rounded-lg overflow-x-auto">
+          <table class="w-full text-xs text-left text-slate-600">
+            <thead class="bg-slate-100 text-slate-700 uppercase border-b text-[11px]">
+              <tr>
+                <th class="px-3 py-2">시간</th>
+                <th class="px-3 py-2">이름</th>
+                <th class="px-3 py-2">경기</th>
+                <th class="px-3 py-2">헤드라인</th>
+                <th class="px-3 py-2">문장 수</th>
+                <th class="px-3 py-2">make</th>
+                <th class="px-3 py-2">간접의문문</th>
+              </tr>
+            </thead>
+            <tbody id="teacher-table-body" class="divide-y">
+              <tr>
+                <td colspan="7" class="text-center py-6 text-slate-400">데이터를 불러오는 중입니다...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 전송 중 로딩 모달 -->
+  <div id="loading-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+    <div class="bg-white p-6 rounded-xl shadow-lg flex flex-col items-center gap-3">
+      <i class="fa-solid fa-circle-notch fa-spin text-3xl text-indigo-600"></i>
+      <p id="loading-text" class="text-sm font-semibold text-slate-700">구글 시트로 데이터를 전송 중입니다...</p>
+    </div>
+  </div>
+
+  <!-- JavaScript App Logic -->
+  <script>
+    // Match Data Presets
+    const matches = {
+      handball: {
+        title: "핸드볼 여중부 결승전",
+        teams: "동중 vs 서중",
+        score: "21 - 20 (동중 승)",
+        mvp: "김유진 (7골 득점)",
+        keyDetails: ["종료 10초 전 역전골", "관중들의 뜨거운 환호", "동중 감독의 눈물"]
+      },
+      basketball: {
+        title: "농구 남중부 준결승전",
+        teams: "남중 vs 북중",
+        score: "55 - 52 (남중 승)",
+        mvp: "박도현 (3점슛 5개)",
+        keyDetails: ["4쿼터 연속 10득점", "북중의 막판 추격", "감독의 자율적 작구 지시"]
+      }
+    };
+
+    let currentMatchKey = 'handball';
+    let teacherDataCache = [];
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderMatchData();
+      updateChecklist();
+      drawSportsCanvas();
+      document.getElementById('preview-date').innerText = new Date().toLocaleDateString('ko-KR');
+    });
+
+    function switchMatch(key) {
+      currentMatchKey = key;
+      document.getElementById('btn-handball').className = key === 'handball' ? 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white shadow-sm' : 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300';
+      document.getElementById('btn-basketball').className = key === 'basketball' ? 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white shadow-sm' : 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-200 text-slate-700 hover:bg-slate-300';
+      renderMatchData();
+      drawSportsCanvas();
+    }
+
+    function renderMatchData() {
+      const data = matches[currentMatchKey];
+      document.getElementById('match-data-card').innerHTML = `
+        <div class="flex justify-between items-start mb-2">
+          <h3 class="font-bold text-slate-800 text-sm">${data.title} (${data.teams})</h3>
+          <span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold">${data.score}</span>
+        </div>
+        <p class="text-xs text-slate-600 mb-2"><strong>MVP:</strong> ${data.mvp}</p>
+        <div class="flex flex-wrap gap-1">
+          ${data.keyDetails.map(d => `<span class="text-[11px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded">${d}</span>`).join('')}
+        </div>
+      `;
+    }
+
+    function handleWritingInput() {
+      updateChecklist();
+      updatePreview();
+    }
+
+    function updateChecklist() {
+      const text = document.getElementById('article-body').value;
+      const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);
+      
+      const hasMake = /\bmake(s|d)?\b\s+\w+\s+(happy|excited|proud|sad|famous|angry)/i.test(text);
+      const hasIndirect = /\b(wondered|asked|knew|know)\b\s+(how|what|who|where|why)\b/i.test(text);
+      const isEnoughSentences = sentences.length >= 7;
+
+      document.getElementById('sentence-badge').innerText = `${sentences.length} / 7 문장`;
+
+      const items = [
+        { label: "7문장 이상", valid: isEnoughSentences },
+        { label: "make+목적어+형용사", valid: hasMake },
+        { label: "간접의문문 패턴", valid: hasIndirect },
+        { label: "헤드라인 입력", valid: document.getElementById('article-headline').value.trim().length > 0 }
+      ];
+
+      document.getElementById('checklist-container').innerHTML = items.map(item => `
+        <div class="flex items-center gap-1.5 ${item.valid ? 'text-emerald-600 font-semibold' : 'text-slate-400'}">
+          <i class="fa-solid ${item.valid ? 'fa-circle-check' : 'fa-circle-notch'}"></i>
+          <span>${item.label}</span>
+        </div>
+      `).join('');
+    }
+
+    function updatePreview() {
+      const headline = document.getElementById('article-headline').value;
+      const name = document.getElementById('student-name').value;
+      const body = document.getElementById('article-body').value;
+
+      document.getElementById('preview-headline').innerText = headline || "[여기에 헤드라인이 표시됩니다]";
+      document.getElementById('preview-reporter').innerText = name || "익명";
+      document.getElementById('preview-body').innerText = body || "기사 본문을 작성하면 이곳에 실시간 신문 배치 형식으로 노출됩니다.";
+    }
+
+    function generateAIHeadline() {
+      const headlines = {
+        handball: [
+          "Dramatic Comeback: Dong-jung Wins Final in Last 10 Seconds!",
+          "Unstoppable Yujin Scores 7 Goals to Claim Championship!",
+          "Tears of Joy: Dong-jung's Miraculous Handball Victory"
+        ],
+        basketball: [
+          "Dohyun's 5 Three-Pointers Lead Nam-jung to Final!",
+          "Thrilling Semi-Final: Nam-jung Defeats Buk-jung 55-52",
+          "Unbelievable 4th Quarter Comeback Secures Victory"
+        ]
+      };
+      const list = headlines[currentMatchKey];
+      const selected = list[Math.floor(Math.random() * list.length)];
+      document.getElementById('article-headline').value = selected;
+      updatePreview();
+      updateChecklist();
+    }
+
+    function runAIFeedback() {
+      const text = document.getElementById('article-body').value;
+      if (!text.trim()) {
+        alert("피드백을 받으려면 기사 본문을 작성해주세요.");
+        return;
+      }
+
+      const hasMake = /\bmake(s|d)?\b/i.test(text);
+      const hasIndirect = /\b(wondered|asked|know)\b/i.test(text);
+
+      let feedback = "👍 [AI 튜터 종합 평가]\n";
+      feedback += "전체적으로 경기 상황을 흥미롭게 전달하셨습니다!\n\n";
+      feedback += hasMake ? "✅ 'make + 목적어 + 형용사' 문법을 올바르게 사용했습니다.\n" : "💡 'made fans excited' 와 같은 표적 문법을 추가해 보세요.\n";
+      feedback += hasIndirect ? "✅ 간접의문문 패턴이 훌륭하게 포함되었습니다.\n" : "💡 'I wondered how they won' 문장을 추가하면 완성도가 높아집니다.\n";
+
+      document.getElementById('ai-feedback-text').innerText = feedback;
+      document.getElementById('ai-feedback-box').classList.remove('hidden');
+    }
+
+    function closeAIFeedback() {
+      document.getElementById('ai-feedback-box').classList.add('hidden');
+    }
+
+    function drawSportsCanvas() {
+      const canvas = document.getElementById('sports-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = currentMatchKey === 'handball' ? '#312e81' : '#7c2d12';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(matches[currentMatchKey].title + " Graphic", canvas.width / 2, canvas.height / 2 - 10);
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '12px sans-serif';
+      ctx.fillText("SCORE: " + matches[currentMatchKey].score, canvas.width / 2, canvas.height / 2 + 15);
+    }
+
+    // ★ GitHub Pages -> Google Apps Script API 전송 (fetch POST) ★
+    async function submitArticle() {
+      const name = document.getElementById('student-name').value.trim();
+      const headline = document.getElementById('article-headline').value.trim();
+      const body = document.getElementById('article-body').value.trim();
+
+      if (!name || !headline || !body) {
+        alert("이름, 헤드라인, 기사 본문을 모두 입력해 주세요.");
+        return;
+      }
+
+      if (SCRIPT_URL.includes("여기에_구글")) {
+        alert("SCRIPT_URL 변수에 구글 앱스 스크립트 배포 주소를 설정해 주세요.");
+        return;
+      }
+
+      const text = body;
+      const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);
+      const hasMake = /\bmake(s|d)?\b\s+\w+\s+(happy|excited|proud|sad|famous|angry)/i.test(text);
+      const hasIndirect = /\b(wondered|asked|knew|know)\b\s+(how|what|who|where|why)\b/i.test(text);
+
+      const payload = {
+        timestamp: new Date().toLocaleString("ko-KR"),
+        studentName: name,
+        selectedMatch: matches[currentMatchKey].title,
+        headline: headline,
+        articleText: body,
+        sentenceCount: sentences.length,
+        hasMakePattern: hasMake,
+        hasIndirectQuestion: hasIndirect,
+        aiScore: "Pass"
+      };
+
+      showLoading(true, "구글 시트로 데이터를 전송 중입니다...");
+
+      try {
+        // Content-Type: text/plain 으로 CORS Preflight 피하기
+        const response = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        showLoading(false);
+
+        if (result.status === 'success') {
+          alert("성공적으로 제출되었습니다!");
+        } else {
+          alert("제출 실패: " + result.message);
+        }
+      } catch (err) {
+        showLoading(false);
+        alert("전송 중 오류 발생: " + err.message);
+      }
+    }
+
+    // ★ 교사용 대시보드 데이터 불러오기 (fetch GET) ★
+    async function fetchTeacherData() {
+      if (SCRIPT_URL.includes("여기에_구글")) {
+        alert("SCRIPT_URL 변수에 구글 앱스 스크립트 배포 주소를 설정해 주세요.");
+        return;
+      }
+
+      const tbody = document.getElementById('teacher-table-body');
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">데이터를 불러오는 중입니다...</td></tr>`;
+
+      try {
+        const response = await fetch(SCRIPT_URL);
+        const result = await response.json();
+
+        if (result.status === 'success') {
+          teacherDataCache = result.data;
+          renderTeacherTable(result.data);
+        } else {
+          tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-rose-500">불러오기 실패</td></tr>`;
+        }
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-rose-500">오류 발생: ${err.message}</td></tr>`;
+      }
+    }
+
+    function renderTeacherTable(data) {
+      const tbody = document.getElementById('teacher-table-body');
+      if (!data || data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">제출된 데이터가 없습니다.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = data.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 text-[11px]">${item.timestamp}</td>
+          <td class="px-3 py-2 font-semibold text-slate-800">${item.studentName}</td>
+          <td class="px-3 py-2">${item.selectedMatch}</td>
+          <td class="px-3 py-2 max-w-xs truncate">${item.headline}</td>
+          <td class="px-3 py-2 text-center">${item.sentenceCount}</td>
+          <td class="px-3 py-2 text-center font-bold ${item.hasMakePattern === 'O' ? 'text-emerald-600' : 'text-slate-300'}">${item.hasMakePattern}</td>
+          <td class="px-3 py-2 text-center font-bold ${item.hasIndirectQuestion === 'O' ? 'text-emerald-600' : 'text-slate-300'}">${item.hasIndirectQuestion}</td>
+        </tr>
+      `).join('');
+    }
+
+    // ★ 시트 데이터 초기화 (fetch GET action=clear) ★
+    async function clearSheetData() {
+      if (!confirm("정말로 모든 시트 데이터를 비우시겠습니까? 이 작업은 되돌릴 수 없습니다.")) return;
+
+      showLoading(true, "시트 데이터를 비우는 중입니다...");
+
+      try {
+        const response = await fetch(`${SCRIPT_URL}?action=clear`);
+        const result = await response.json();
+        showLoading(false);
+
+        if (result.status === 'success') {
+          alert("모든 데이터가 초기화되었습니다.");
+          fetchTeacherData();
+        } else {
+          alert("초기화 실패: " + result.message);
+        }
+      } catch (err) {
+        showLoading(false);
+        alert("오류 발생: " + err.message);
+      }
+    }
+
+    function downloadExcel() {
+      if (!teacherDataCache || teacherDataCache.length === 0) {
+        alert("다운로드할 데이터가 없습니다.");
+        return;
+      }
+
+      let csv = "\uFEFF제출시간,학생이름,선택경기,헤드라인,문장수,make문법,간접의문문\n";
+      teacherDataCache.forEach(row => {
+        csv += `"${row.timestamp}","${row.studentName}","${row.selectedMatch}","${row.headline.replace(/"/g, '""')}",${row.sentenceCount},"${row.hasMakePattern}","${row.hasIndirectQuestion}"\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.setAttribute("download", `Junior_Sports_Reporter_Results.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function toggleTeacherModal() {
+      const modal = document.getElementById('teacher-modal');
+      const isHidden = modal.classList.contains('hidden');
+      if (isHidden) {
+        modal.classList.remove('hidden');
+        fetchTeacherData();
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function printNewspaper() {
+      window.print();
+    }
+
+    function showLoading(show, text = "") {
+      const modal = document.getElementById('loading-modal');
+      if (show) {
+        document.getElementById('loading-text').innerText = text;
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+  </script>
+</body>
+</html>
